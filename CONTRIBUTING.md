@@ -60,6 +60,14 @@ The tests in [`tests/`](./tests) run Home Assistant against a simulated Panda PW
 Install their requirements with `scripts/setup.sh` and run them with `scripts/test.sh`.
 CI runs them on the oldest supported Home Assistant release (`tests/requirements_min.txt`) and on the latest one (`requirements_test.txt`).
 
+## Weekly updates and releases
+
+Dependabot opens its pull requests every Thursday. A few hours later, the [`Weekly update`](./.github/workflows/weekly.yml) workflow merges into `develop` the ones that pass the tests and the linter, and leaves the others open.
+If anything other than documentation changed since the last release, it bumps the version, merges `develop` into `main` and publishes the release with its notes and its ZIP file.
+
+The version follows the commits since the last release: `feat` bumps the minor version and anything else the patch version.
+To release at any other time, run the workflow by hand and choose which version to bump.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under its MIT License.

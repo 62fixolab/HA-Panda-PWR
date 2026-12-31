@@ -5,19 +5,24 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "thursday"
+    groups:
+      actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "thursday"
     # Oldest supported Home Assistant and the packages its tests need; these
     # pins must match hacs.json, so they are only changed by hand.
     exclude-paths:
       - "tests/requirements_min.txt"
     groups:
-      # pytest-homeassistant-custom-component pins an exact Home Assistant
-      # release, so both must move together.
-      home-assistant:
+      tools:
         patterns:
-          - "homeassistant"
-          - "pytest-homeassistant-custom-component"
+          - "colorlog"
+          - "pip"
+          - "ruff"
