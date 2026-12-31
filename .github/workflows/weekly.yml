@@ -1,0 +1,114 @@
+name: "Weekly update"
+
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: "Version to bump"
+        type: "choice"
+        default: "auto"
+        options:
+          - "auto"
+          - "patch"
+          - "minor"
+          - "major"
+  schedule:
+    - cron: "17 6 * * 4"
+
+permissions: {}
+
+concurrency:
+  group: "weekly-update"
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  update:
+    name: "Merge the dependency updates that pass"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      home-assistant: ${{ steps.version.outputs.home-assistant }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - name: "Checkout the repository"
+        uses: "actions/checkout@v7.0.1"
+        with:
+          ref: "develop"
+          fetch-depth: 0
+
+      - name: "Set up the oldest supported Python"
+        id: "oldest"
+        uses: "actions/setup-python@v7.1.0"
+        with:
+          python-version: "3.12"
+
+      - name: "Set up the latest Python"
+        id: "latest"
+        uses: "actions/setup-python@v7.1.0"
+        with:
+          python-version: "3.14"
+
+      - name: "Merge and test"
+        env:
+          PYTHON_OLDEST: ${{ steps.oldest.outputs.python-path }}
+          PYTHON_LATEST: ${{ steps.latest.outputs.python-path }}
+        run: |
+          git config user.name "FixoLab"
+          git config user.email "dev@fixolab.dev"
+          scripts/weekly_update.sh
+
+      - name: "Read the tested version"
+        id: "version"
+        run: |
+          python3 -m pip download -q --no-deps --no-binary :none: -d /tmp/plugin "$(grep '^pytest-homeassistant-custom-component==' requirements_test.txt)"
+          echo "home-assistant=$(unzip -p /tmp/plugin/*.whl '*/METADATA' | sed -n 's/^Requires-Dist: homeassistant==//p' | tr -d '\r')" >> "${GITHUB_OUTPUT}"
+          echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+  validate:
+    name: "Validate"
+    needs: "update"
+    runs-on: "ubuntu-24.04"
+    steps:
+      - name: "Checkout the repository"
+        uses: "actions/checkout@v7.0.1"
+        with:
+          ref: ${{ needs.update.outputs.sha }}
+
+      - name: "Run hassfest validation"
+        uses: "home-assistant/actions/hassfest@master"
+
+      - name: "Run HACS validation"
+        uses: "hacs/action@main"
+        with:
+          category: "integration"
+          ignore: "brands"
+
+  release:
+    name: "Release"
+    needs:
+      - "update"
+      - "validate"
+    runs-on: "ubuntu-24.04"
+    permissions:
+      contents: write
+    steps:
+      - name: "Checkout the repository"
+        uses: "actions/checkout@v7.0.1"
+        with:
+          ref: ${{ needs.update.outputs.sha }}
+          fetch-depth: 0
+
+      - name: "Publish the release if something changed"
+        env:
+          LEVEL: ${{ inputs.level || 'auto' }}
+          HOME_ASSISTANT: ${{ needs.update.outputs.home-assistant }}
+        run: |
+          git config user.name "FixoLab"
+          git config user.email "dev@fixolab.dev"
+          python3 scripts/release.py "${LEVEL}" "${HOME_ASSISTANT}"

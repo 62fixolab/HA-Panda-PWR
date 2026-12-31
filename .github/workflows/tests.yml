@@ -38,7 +38,7 @@ jobs:
               ${{ matrix.requirements }}
 
         - name: "Install requirements"
-          run: python3 -m pip install -r ${{ matrix.requirements }}
+          run: scripts/install_tests.sh "${{ matrix.requirements }}"
 
         - name: "Run tests"
           run: python3 -m pytest

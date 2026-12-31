@@ -24,6 +24,7 @@ keep-runtime-typing = true
 [lint.mccabe]
 max-complexity = 25
 [lint.per-file-ignores]
+"scripts/**" = ["ANN", "CPY001", "D103", "E501", "INP001", "PLR0913", "PLR0917", "S603", "T201"]
 "tests/**" = [
     "PLR2004", # Magic values are the expected readings in assertions
     "S101", # pytest uses assert
