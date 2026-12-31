@@ -27,13 +27,13 @@ report() {
 }
 
 pulls="$(gh pr list --base develop --author "app/dependabot" --state open --limit 50 \
-    --json number,headRefName --jq 'sort_by(.number)[] | "\(.number) \(.headRefName)"')"
+    --json number,headRefName,title --jq 'sort_by(.number)[] | "\(.number) \(.headRefName) \(.title)"')"
 
-while read -r number branch; do
+while read -r number branch title; do
     [ -n "${number}" ] || continue
     before="$(git rev-parse HEAD)"
     git fetch -q origin "${branch}"
-    if ! git merge --no-ff -m "Merge pull request #${number} from ${GITHUB_REPOSITORY_OWNER}/${branch}" FETCH_HEAD; then
+    if ! git merge --no-ff -m "Merge pull request #${number} from ${GITHUB_REPOSITORY_OWNER}/${branch}" -m "${title}" FETCH_HEAD; then
         git merge --abort
         report "#${number} skipped: it conflicts with develop"
         continue
